@@ -28,7 +28,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  START_DATE: "2026-11-14"
+  START_DATE: "2026-11-25" # was 2026-11-14; moved 11 days because the queue ran dry 10–20 Dec
   # Real posts are the daily schedule and "post-now". Only those count toward
   # the once-a-day guard below.
   REAL_POST: ${{ github.event_name == 'schedule' || inputs.mode == 'post-now' }}
