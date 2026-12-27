@@ -87,13 +87,21 @@ function distractors(term, field, queue, rand) {
 
 function buildDay(queue, date) {
   const day = dayIndex(date);
-  const start = day * COUNT;
   if (day < 0) return { day, quizzes: [], reason: `before START_DATE ${START_DATE}` };
-  if (start + COUNT > queue.length) {
-    return { day, quizzes: [], reason: `queue empty: need lines ${start + 1}-${start + COUNT} of approved.tsv, have ${queue.length}` };
+  if (queue.length < COUNT) {
+    return { day, quizzes: [], reason: `not enough approved pairs: need at least ${COUNT}, have ${queue.length}` };
   }
+
+  // The reviewed queue is a rotating catalogue, not a finite launch buffer.
+  // Once every approved pair has been used, start a new cycle rather than
+  // failing the daily workflow. Keep the original day-based seed so a rerun
+  // for the same date always produces the same questions and option order.
+  const absoluteStart = day * COUNT;
+  const start = absoluteStart % queue.length;
+  const cycle = Math.floor(absoluteStart / queue.length);
+  const todaysTerms = Array.from({ length: COUNT }, (_, i) => queue[(start + i) % queue.length]);
   const rand = rng(day + 1);
-  const quizzes = queue.slice(start, start + COUNT).map((term, i) => {
+  const quizzes = todaysTerms.map((term, i) => {
     const enToHi = i % 2 === 0; // alternate direction
     const field = enToHi ? "hi" : "en";
     const options = shuffle([term[field], ...distractors(term, field, queue, rand)], rand);
@@ -106,7 +114,7 @@ function buildDay(queue, date) {
       explanation: `${term.en} = ${term.hi}\n(RBI Banking Glossary)`.slice(0, 200),
     };
   });
-  return { day, quizzes, daysLeft: Math.floor((queue.length - start) / COUNT) - 1 };
+  return { day, quizzes, daysLeft: Math.floor((queue.length - start - COUNT) / COUNT), cycle };
 }
 
 async function tg(method, body) {
@@ -231,9 +239,9 @@ async function main() {
     text: `✅ कितने सही हुए? पूरे 11,537 RBI शब्दों का अभ्यास करें. Letter A बिल्कुल मुफ़्त।\n${SITE_URL}/practice?${utm}`,
   });
 
-  console.log(`${DRY_RUN ? "[dry run] " : ""}Posted ${quizzes.length} quizzes for ${date} (day ${day}). ${daysLeft} day(s) left in the queue.`);
+  console.log(`${DRY_RUN ? "[dry run] " : ""}Posted ${quizzes.length} quizzes for ${date} (day ${day}, queue cycle ${cycle + 1}). ${daysLeft} day(s) until the next queue cycle.`);
   // GitHub Actions shows this as a warning on the run so you notice before the queue runs dry.
-  if (daysLeft <= 3) console.log(`::warning::Quiz queue has ${daysLeft} day(s) left. Add reviewed pairs to approved.tsv.`);
+  if (daysLeft <= 3) console.log(`::warning::Quiz queue cycle restarts in ${daysLeft} day(s). Add newly reviewed pairs to approved.tsv to reduce repetition.`);
 }
 
 main().catch((err) => {
