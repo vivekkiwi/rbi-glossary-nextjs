@@ -8,11 +8,11 @@ The original `terms.json` had broken Hindi, cut-off rows and misaligned pairs (e
 
 The Hindi in `approved.tsv` matches the corrected `terms.json` verbatim. `CANDIDATES` reads the live file from shabdawali.com, so deploy the corrected glossary before reviewing new terms.
 
-`approved.tsv` currently holds **130 reviewed pairs = 26 days (14 Nov – 9 Dec 2026)**.
+`approved.tsv` currently holds **130 reviewed pairs**. The bot uses five pairs per day and rotates through the approved catalogue when it reaches the end, so the workflow does not stop when the current list is exhausted.
 
 ## How it runs
 
-`.github/workflows/shabdawali-quiz.yml` runs daily at 07:30 IST with `START_DATE: "2026-11-14"`. Line 1 of the queue posts that day. Scheduled runs only fire from `main`. Before the start date, each run logs "nothing to post" and passes, even before the secrets are set.
+`.github/workflows/shabdawali-quiz.yml` runs daily at 07:30 IST with `START_DATE: "2026-11-25"`. The first five queue pairs post on that date. Scheduled runs only fire from `main`. Before the start date, each run logs "nothing to post" and passes, even before the secrets are set. After all approved pairs have been used, the bot wraps to the beginning of the reviewed queue; newly reviewed pairs appended at the bottom join the rotation.
 
 **Once a day, at most.** Each real post (the 07:30 run, or a manual **post-now**) saves a marker for that IST date, and any later real post the same day skips. So posting manually at 01:00 means the 07:30 run that day does nothing, and the next set goes out the following morning. If a run fails halfway, no marker is saved and a re-run posts the whole set again, so delete the partial posts first.
 
@@ -49,7 +49,7 @@ CANDIDATES=40 node quiz-bot.mjs            # 40 unreviewed pairs (filtered for o
 ```
 Check each line. Paste only correct ones at the **bottom** of `approved.tsv`, then commit. Never reorder or delete lines that have already been posted, because that shifts the schedule.
 
-When ≤3 days remain, the Actions run shows a warning. When the queue is empty the run **fails** (GitHub emails you) and posts nothing.
+When the bot is within three posting days of the end of its current queue pass, the Actions run shows a warning that the catalogue is about to repeat. The bot continues using reviewed pairs rather than failing the daily schedule.
 
 ## Other commands
 
