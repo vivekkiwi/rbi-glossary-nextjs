@@ -219,7 +219,7 @@ async function main() {
   }
 
   // Check the date first, so scheduled runs before launch pass even before the secrets exist.
-  const { day, quizzes, reason, daysLeft } = buildDay(queue, date);
+  const { day, quizzes, reason, daysLeft, cycle } = buildDay(queue, date);
   if (reason?.startsWith("before")) return console.log(`Nothing to post on ${date}: ${reason}.`);
   if (!DRY_RUN && (!TOKEN || !CHAT_ID)) {
     throw new Error("Set TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID (repo secrets SHABDAWALI_TG_BOT_TOKEN / SHABDAWALI_TG_CHAT_ID), or DRY_RUN=1.");
